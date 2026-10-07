@@ -366,29 +366,29 @@ def total_ram_gb() -> int:
     try:
         if _IS_WINDOWS:
             import ctypes
-            kernel = ctypes.windll.kernel32
-            status = ctypes.c_uint64(0)
-            kernel.GlobalMemoryStatusEx(ctypes.byref(ctypes.c_uint64(64)))
-            class _MEMSTATUS(ctypes.Structure):
-                _fields_ = [("dwLength", ctypes.c_uint32),
-                             ("dwMemoryLoad", ctypes.c_uint32),
-                             ("ullTotalPhys", ctypes.c_uint64),
-                             ("ullAvailPhys", ctypes.c_uint64),
-                             ("ullTotalPageFile", ctypes.c_uint64),
-                             ("ullAvailPageFile", ctypes.c_uint64),
-                             ("ullTotalVirtual", ctypes.c_uint64),
-                             ("ullAvailVirtual", ctypes.c_uint64),
-                             ("ullAvailExtendedVirtual", ctypes.c_uint64)]
-            ms = _MEMSTATUS()
-            ms.dwLength = ctypes.sizeof(_MEMSTATUS)
-            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(ms))
-            return max(1, int(ms.ullTotalPhys / 1024**3))
+            class MEMORYSTATUSEX(ctypes.Structure):
+                _fields_ = [
+                    ("dwLength", ctypes.c_ulong),
+                    ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong),
+                    ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong),
+                    ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong),
+                    ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("sullAvailExtendedVirtual", ctypes.c_ulonglong),
+                ]
+            stat = MEMORYSTATUSEX()
+            stat.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
+                return max(1, int(stat.ullTotalPhys / (1024 ** 3)))
+            return 8
         elif _IS_MACOS:
             import subprocess as _sp
             out = _sp.check_output(["sysctl", "-n", "hw.memsize"], text=True).strip()
-            return max(1, int(out) // 1024**3)
+            return max(1, int(out) // (1024 ** 3))
         else:
-            return max(1, int(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1024**3))
+            return max(1, int(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / (1024 ** 3)))
     except Exception:
         return 8
 
@@ -3856,4 +3856,11 @@ class Launcher(ctk.CTk):
 
 
 if __name__ == "__main__":
-    Launcher().mainloop()
+    try:
+        Launcher().mainloop()
+    except Exception as exc:
+        try:
+            from tkinter import messagebox
+            messagebox.showerror("AstroLauncher", f"Error inesperado al iniciar:\n{exc}\n\nSoporte en Discord: {DISCORD_URL}")
+        except Exception:
+            print(f"Error al iniciar AstroLauncher: {exc}")

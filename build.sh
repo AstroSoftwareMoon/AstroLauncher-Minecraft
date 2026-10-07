@@ -39,3 +39,4 @@ echo "============================================================"
 echo "  ¡Compilación exitosa!"
 echo "  Ejecutable generado en: dist/$BINARY_NAME"
 echo "============================================================"
+

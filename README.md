@@ -147,3 +147,4 @@ python astrolauncher.py
 Para reportar problemas o sugerir nuevas funciones, visita:
 - **Discord oficial**: [https://discord.gg/eBszxvAuhN](https://discord.gg/eBszxvAuhN)
 - **GitHub Issues**: Crea un issue en la pestaña correspondente de tu repositorio.
+
