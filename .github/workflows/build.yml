@@ -1,0 +1,118 @@
+name: Build AstroLauncher
+
+on:
+  push:
+    branches: [ "main", "master" ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build for ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact_name: AstroLauncher-Windows-x64
+            binary_name: AstroLauncher.exe
+            archive_name: AstroLauncher-Windows-x64.zip
+          - os: ubuntu-latest
+            artifact_name: AstroLauncher-Linux-x64
+            binary_name: AstroLauncher-linux
+            archive_name: AstroLauncher-Linux-x64.tar.gz
+          - os: macos-latest
+            artifact_name: AstroLauncher-macOS-x64
+            binary_name: AstroLauncher-macos
+            archive_name: AstroLauncher-macOS-x64.zip
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Linux system dependencies (Tkinter)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk python3-dev
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Build executable with PyInstaller
+        shell: bash
+        run: |
+          pyinstaller --noconsole --onefile \
+            --name "${{ matrix.binary_name }}" \
+            --collect-all customtkinter \
+            astrolauncher.py
+
+      - name: Package Windows archive
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          cd dist
+          7z a "../${{ matrix.archive_name }}" "${{ matrix.binary_name }}"
+
+      - name: Package Linux archive
+        if: runner.os == 'Linux'
+        run: |
+          cd dist
+          chmod +x "${{ matrix.binary_name }}"
+          tar -czvf "../${{ matrix.archive_name }}" "${{ matrix.binary_name }}"
+
+      - name: Package macOS archive
+        if: runner.os == 'macOS'
+        run: |
+          cd dist
+          chmod +x "${{ matrix.binary_name }}"
+          zip "../${{ matrix.archive_name }}" "${{ matrix.binary_name }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.archive_name }}
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download all built artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+
+      - name: Move archives to root
+        run: |
+          mkdir -p release-files
+          find release-artifacts -type f \( -name "*.zip" -o -name "*.tar.gz" \) -exec cp {} release-files/ \;
+          ls -la release-files
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-files/*
+          draft: false
+          prerelease: false
+          generate_release_notes: true
