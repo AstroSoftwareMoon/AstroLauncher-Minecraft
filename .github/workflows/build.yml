@@ -1,0 +1,76 @@
+name: Build AstroLauncher (Windows, macOS & Linux)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform_name: Windows
+            sep: ";"
+            bin_name: AstroLauncher-Windows
+            artifact_name: AstroLauncher-Windows
+          - os: macos-latest
+            platform_name: macOS
+            sep: ":"
+            bin_name: AstroLauncher-macOS
+            artifact_name: AstroLauncher-macOS
+          - os: ubuntu-latest
+            platform_name: Linux
+            sep: ":"
+            bin_name: AstroLauncher-Linux
+            artifact_name: AstroLauncher-Linux
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Linux Tkinter dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk python3-dev
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          python -m pip install -r requirements.txt
+
+      - name: Build AstroLauncher executable
+        run: |
+          python -m PyInstaller --noconfirm --onefile --windowed --name "${{ matrix.bin_name }}" --icon "astrolc.ico" --add-data "astrolc.png${{ matrix.sep }}." --add-data "astrolc.ico${{ matrix.sep }}." --add-data "fondo.jpg${{ matrix.sep }}." --collect-all customtkinter AstroLauncher.py
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: dist/*
+
+      - name: Publish to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
