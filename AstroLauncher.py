@@ -1589,10 +1589,13 @@ def load_cfg() -> dict:
     cfg.setdefault("minecraft_dir", cfg.get("root_dir", str(DEFAULT_MC_DIR)))
     cfg.setdefault("ms_account", None)
     cfg.setdefault("close_action", "keep")
-    cfg.setdefault("bg_blur", 2.0)
-    cfg.setdefault("bg_dim", 0.72)
+    cfg.setdefault("bg_blur", 0.5)
+    cfg.setdefault("bg_dim", 0.88)
+    if cfg.get("bg_blur") == 2.0 and cfg.get("bg_dim") == 0.72:
+        cfg["bg_blur"] = 0.5
+        cfg["bg_dim"] = 0.88
     bg_cur = str(cfg.get("background_image", "")).strip()
-    if not bg_cur or not Path(bg_cur).is_file() or Path(bg_cur).name.lower() == "astrolc.png":
+    if not bg_cur or not Path(bg_cur).is_file() or Path(bg_cur).name.lower() in ("astrolc.png", "fondo.jpg"):
         cfg["background_image"] = str(DEFAULT_BG)
     for p in cfg["profiles"].values():
         if not p.get("version"):
@@ -1955,6 +1958,7 @@ class Launcher(ctk.CTk):
         self._bg_label = ctk.CTkLabel(self, text="", fg_color=BG)
         self._bg_label.place(x=0, y=0, relwidth=1, relheight=1)
         self._load_bg()
+        self._draw_bg(1240, 780)
         self.bind("<Configure>", self._on_resize)
 
         self._build_right_rail()
@@ -1981,6 +1985,7 @@ class Launcher(ctk.CTk):
         self.refresh_versions()
         self._load_avatar_image()
         self.after(60, self._redraw_bg_panels)
+        self.after(220, self._redraw_bg_panels)
 
     def _on_escape(self):
         if self._ver_panel_open or self._prof_panel_open or self._folder_panel_open:
@@ -2012,9 +2017,13 @@ class Launcher(ctk.CTk):
 
     # --- Fondo fondo.jpg + Paneles Liquid Glass sin esquinas negras ---
     def _load_bg(self):
-        bg_path = self.cfg.get("background_image", "")
-        candidates = [Path(bg_path)] if bg_path else []
+        bg_path = str(self.cfg.get("background_image", "")).strip()
+        candidates = []
+        if bg_path and Path(bg_path).name.lower() not in ("fondo.jpg", "astrolc.png"):
+            candidates.append(Path(bg_path))
         candidates += [_resource_path("fondo.jpg"), DEFAULT_BG]
+        if bg_path:
+            candidates.append(Path(bg_path))
         for p in candidates:
             if p and p.is_file():
                 try:
@@ -2023,6 +2032,14 @@ class Launcher(ctk.CTk):
                     return
                 except Exception:
                     pass
+        found = _find_background_file()
+        if found and found.is_file():
+            try:
+                self._bg_src = Image.open(found).convert("RGB")
+                self._bg_base_fitted = None
+                return
+            except Exception:
+                pass
         self._bg_src = _make_liquid_glass_gradient(1400, 900)
         self._bg_base_fitted = None
 
@@ -2034,19 +2051,19 @@ class Launcher(ctk.CTk):
             return
         if self._resize_job:
             self.after_cancel(self._resize_job)
-        self._resize_job = self.after(60, lambda: self._draw_bg(w, h))
+        self._resize_job = self.after(50, lambda: self._draw_bg(w, h))
 
     def _draw_bg(self, w, h):
         self._bg_size = (w, h)
         if not self._bg_src:
             return
         try:
-            blur_v = float(self.cfg.get("bg_blur", 2.0))
-            dim_v = float(self.cfg.get("bg_dim", 0.72))
+            blur_v = float(self.cfg.get("bg_blur", 0.5))
+            dim_v = float(self.cfg.get("bg_dim", 0.88))
             fitted = ImageOps.fit(self._bg_src, (w, h), method=Image.Resampling.LANCZOS)
             if blur_v > 0:
                 fitted = fitted.filter(ImageFilter.GaussianBlur(blur_v))
-            fitted = ImageEnhance.Brightness(fitted).enhance(max(0.15, min(1.0, dim_v)))
+            fitted = ImageEnhance.Brightness(fitted).enhance(max(0.25, min(1.0, dim_v)))
             self._bg_base_fitted = fitted
             self._render_panels_onto_bg()
         except Exception:
@@ -2072,11 +2089,17 @@ class Launcher(ctk.CTk):
             pad = 10
 
             # Lista de paneles flotantes visibles sobre fondo.jpg
-            panels = [(self.avatar_box, True), (self.rail, False)]
+            panels = []
+            if hasattr(self, "avatar_box"):
+                panels.append((self.avatar_box, True))
+            if hasattr(self, "rail"):
+                panels.append((self.rail, False))
             if self.current_page == "play":
-                panels.append((self.quick_card, True))
-                panels.append((self.bottom_bar, True))
-                if self._console_open:
+                if hasattr(self, "quick_card"):
+                    panels.append((self.quick_card, True))
+                if hasattr(self, "bottom_bar"):
+                    panels.append((self.bottom_bar, True))
+                if self._console_open and hasattr(self, "console_card"):
                     panels.append((self.console_card, False))
             elif self.current_page and self.current_page in self.pages:
                 panels.append((self.pages[self.current_page], True))
@@ -2097,7 +2120,13 @@ class Launcher(ctk.CTk):
                 except Exception:
                     pass
 
-            self._bg_ctk = ctk.CTkImage(light_image=img, dark_image=img, size=(w, h))
+            try:
+                scaling = float(self._get_window_scaling())
+            except Exception:
+                scaling = 1.0
+            logical_w = max(1, int(round(w / scaling)))
+            logical_h = max(1, int(round(h / scaling)))
+            self._bg_ctk = ctk.CTkImage(light_image=img, dark_image=img, size=(logical_w, logical_h))
             self._bg_label.configure(image=self._bg_ctk)
         except Exception:
             pass
@@ -2250,13 +2279,22 @@ class Launcher(ctk.CTk):
                 fg_color=ACCENT if active else SIDEBAR_BG,
                 text_color=ACCENT_TXT if active else TEXT,
             )
+        self._bg_label.lower()
         if name == "play":
-            self.pages["play"].place(x=0, y=0, relwidth=1, relheight=1)
-            self.pages["play"].lower()
-            self._bg_label.lower()
+            self.quick_card.place(relx=0.46, rely=0.43, anchor="center")
+            self.bottom_bar.place(relx=0.0, rely=1.0, x=34, y=-24, anchor="sw", relwidth=0.86)
+            self.quick_card.lift()
+            self.bottom_bar.lift()
+            if self._console_open:
+                self.console_card.place(relx=0.0, rely=1.0, x=34, y=-120, anchor="sw", relwidth=0.86)
+                self.console_card.lift()
             self._refresh_quick_bar()
         else:
+            self.quick_card.place_forget()
+            self.bottom_bar.place_forget()
+            self.console_card.place_forget()
             self.pages[name].place(x=34, y=104, relwidth=0.86, relheight=0.83)
+            self.pages[name].lift()
         self.current_page = name
         self.avatar_box.lift()
         self.rail.lift()
@@ -2269,10 +2307,8 @@ class Launcher(ctk.CTk):
     #  PÁGINA: JUGAR (Liquid Glass Hero + Selector Integrado sin Ventana Nueva)
     # ======================================================================= #
     def _build_play(self):
-        p = ctk.CTkFrame(self, fg_color="transparent")
-        self.pages["play"] = p
-
-        # --- Tarjeta central flotante Liquid Glass (corner_radius=0 + borde PIL en fondo.jpg) ---
+        # IMPORTANTE: No colocar ningún CTkFrame de pantalla completa encima de self._bg_label,
+        # para que fondo.jpg y los bordes Liquid Glass se vean directamente detrás de los paneles.
         self.quick_card = ctk.CTkFrame(
             self, fg_color=SIDEBAR_BG, corner_radius=0, border_width=0
         )
@@ -2393,6 +2429,26 @@ class Launcher(ctk.CTk):
         )
         self.play_btn.pack(side="left")
 
+        right_box = w_box(self.bottom_bar)
+        right_box.pack(side="right", padx=(8, 14), pady=10)
+
+        w_button(
+            right_box, "💬 DISCORD", self._open_discord,
+            "discord", width=116, height=42, corner_radius=12,
+        ).pack(side="left", padx=4)
+
+        w_button(
+            right_box, "📁 CARPETAS", self._toggle_inline_folder_menu,
+            "ghost", width=122, height=42, corner_radius=12,
+        ).pack(side="left", padx=4)
+
+        self.console_toggle_btn = ctk.CTkButton(
+            right_box, text="▸_ Consola", width=106, height=42, corner_radius=12,
+            fg_color=OVERLAY_2, hover_color=GLASS_HOVER, bg_color=SIDEBAR_BG, text_color=MUTED,
+            font=(FONT, 12, "bold"), command=self._toggle_console,
+        )
+        self.console_toggle_btn.pack(side="left", padx=(4, 0))
+
         mid_box = w_box(self.bottom_bar)
         mid_box.pack(side="left", fill="both", expand=True, padx=10, pady=10)
 
@@ -2425,26 +2481,6 @@ class Launcher(ctk.CTk):
         )
         self.progress.pack(fill="x", pady=(10, 0))
         self.progress.set(0)
-
-        right_box = w_box(self.bottom_bar)
-        right_box.pack(side="right", padx=(8, 14), pady=10)
-
-        w_button(
-            right_box, "💬 DISCORD", self._open_discord,
-            "discord", width=120, height=42, corner_radius=12,
-        ).pack(side="left", padx=4)
-
-        w_button(
-            right_box, "📁 CARPETAS", self._toggle_inline_folder_menu,
-            "ghost", width=126, height=42, corner_radius=12,
-        ).pack(side="left", padx=4)
-
-        self.console_toggle_btn = ctk.CTkButton(
-            right_box, text="▸_ Consola", width=96, height=42, corner_radius=12,
-            fg_color=OVERLAY_2, hover_color=GLASS_HOVER, bg_color=SIDEBAR_BG, text_color=MUTED,
-            font=(FONT, 12, "bold"), command=self._toggle_console,
-        )
-        self.console_toggle_btn.pack(side="left", padx=(4, 0))
 
         self._refresh_quick_bar()
 
