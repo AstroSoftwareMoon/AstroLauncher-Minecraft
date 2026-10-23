@@ -87,7 +87,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
-          body_path: ${{ github.ref == 'refs/tags/v4.2.3' && '.github/release-notes/v4.2.3.md' || '' }}
-          generate_release_notes: ${{ github.ref != 'refs/tags/v4.2.3' }}
+          body_path: ${{ github.ref == 'refs/tags/v4.3.0' && '.github/release-notes/v4.3.0.md' || '' }}
+          generate_release_notes: ${{ github.ref != 'refs/tags/v4.3.0' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
