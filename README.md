@@ -27,7 +27,7 @@
 - **Catálogo Integrado de Modrinth**: Instala y actualiza **Mods**, **Shaders**, **Resource Packs**, **Data Packs** e importa modpacks `.mrpack`.
 - **Gestión de Mundos y Servidores**: Copias de seguridad (`.zip`) con restauración en un clic y lista de servidores con ping en tiempo real.
 - **Versiones instaladas**: consulta y elimina las versiones descargadas; el launcher avisa si una versión está asignada a perfiles.
-- **Noticias y actualizaciones**: últimas noticias y versiones disponibles desde GitHub Releases, sin actualizaciones automáticas.
+- **Noticias y actualizaciones**: últimas noticias y versiones disponibles desde GitHub Releases; el aviso aparece una sola vez por cada nueva versión, sin actualizaciones automáticas.
 - **Icono Oficial (`astrolc.png` / `astrolc.ico`)**: Aplicado automáticamente en la ventana, barra de tareas y acceso directo del Escritorio en Windows, macOS y Linux.
 
 ---

@@ -417,6 +417,7 @@ DEFAULT_CONFIG = {
     "ms_refresh": "",
     "total_playtime_s": 0,
     "total_launches": 0,
+    "last_notified_update": "",
 }
 
 POPULAR_SKINS = [
@@ -2553,6 +2554,19 @@ class Launcher(ctk.CTk):
             if manual:
                 self.toast(f"AstroLauncher {APP_VERSION} ya está actualizado.", "success")
             return
+
+        if self.cfg.get("last_notified_update") == latest:
+            return
+
+        self.cfg["last_notified_update"] = latest
+        try:
+            save_cfg(self.cfg)
+        except Exception as exc:
+            self.log(f"No se pudo guardar la última versión notificada: {exc}")
+            self.toast(
+                "No se pudo guardar el estado del aviso; podría mostrarse de nuevo al abrir.",
+                "warning",
+            )
 
         if messagebox.askyesno(
             APP_NAME,
