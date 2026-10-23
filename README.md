@@ -2,7 +2,7 @@
 
 <img src="astrolc.png" alt="AstroLauncher Logo" width="140" />
 
-# ✦ AstroLauncher 4.2 · Liquid Glass Edition
+# ✦ AstroLauncher 4.2.3 · Liquid Glass Edition
 
 **Launcher de Minecraft multiplataforma (Windows, macOS y Linux) con estética Apple Liquid Glass.**
 
@@ -26,6 +26,8 @@
 - **Soporte Nativo de Mod Loaders**: **Vanilla**, **Fabric**, **Forge** y **OptiFine**.
 - **Catálogo Integrado de Modrinth**: Instala y actualiza **Mods**, **Shaders**, **Resource Packs**, **Data Packs** e importa modpacks `.mrpack`.
 - **Gestión de Mundos y Servidores**: Copias de seguridad (`.zip`) con restauración en un clic y lista de servidores con ping en tiempo real.
+- **Versiones instaladas**: consulta y elimina las versiones descargadas; el launcher avisa si una versión está asignada a perfiles.
+- **Noticias y actualizaciones**: últimas noticias y versiones disponibles desde GitHub Releases, sin actualizaciones automáticas.
 - **Icono Oficial (`astrolc.png` / `astrolc.ico`)**: Aplicado automáticamente en la ventana, barra de tareas y acceso directo del Escritorio en Windows, macOS y Linux.
 
 ---
@@ -44,7 +46,7 @@ Puedes descargar el ejecutable ya compilado para tu sistema operativo desde la s
 
 - 🪟 **Windows**: `AstroLauncher-Windows.exe`
 - 🍎 **macOS**: `AstroLauncher-macOS`
-- 🐧 **Linux**: `AstroLauncher-Linux`
+- 🐧 **Linux**: paquete `.deb` para Debian/Ubuntu, `.AppImage` portable y `.tar.gz`.
 
 > **Requisito para jugar a Minecraft**: Tener instalado **Java 17** o **Java 21** (por ejemplo, [Adoptium Temurin](https://adoptium.net/)).
 
@@ -69,3 +71,13 @@ python AstroLauncher.py --install
 
 Este repositorio incluye el flujo [`.github/workflows/build.yml`](.github/workflows/build.yml), que compila automáticamente los ejecutables independientes de **Windows**, **macOS** y **Linux** (empaquetando `astrolc.png`, `astrolc.ico` y `fondo.jpg`) en cada *push* y los publica directamente en **GitHub Releases** al crear un tag `v*`.
 
+### Compilación local para Linux
+
+En Debian/Ubuntu instala `python3`, `python3-tk`, `python3-venv`, `dpkg-dev`, `patchelf`, `linuxdeploy`, `appimagetool` y Java 17 o 21. Después ejecuta:
+
+```bash
+chmod +x build.sh package_linux.sh
+./build.sh
+```
+
+Se crearán `.deb`, `.AppImage` y `.tar.gz` dentro de `dist/`. Las noticias y el comprobador de actualizaciones consultan la API de GitHub Releases; el repositorio debe ser público para que los clientes puedan acceder sin credenciales.
