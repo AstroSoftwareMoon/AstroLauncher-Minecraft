@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-AstroLauncher 4.2 — Liquid Glass Edition
+AstroLauncher 4.2.3 — Liquid Glass Edition
 Launcher de Minecraft multiplataforma (Windows, macOS y Linux).
 Diseño inspirado en Apple Liquid Glass, con icono oficial astrolc.png.
 """
@@ -243,8 +243,11 @@ FONT = "Segoe UI" if _IS_WINDOWS else ("SF Pro Display" if _IS_MACOS else "Ubunt
 MONO_FONT = "Consolas" if _IS_WINDOWS else ("Menlo" if _IS_MACOS else "DejaVu Sans Mono")
 
 APP_NAME = "AstroLauncher"
-APP_VERSION = "4.2"
+APP_VERSION = "4.2.3"
 DISCORD_URL = "https://discord.gg/wPdVN2rhKy"
+GITHUB_RELEASES_API = "https://api.github.com/repos/AstroSoftwareMoon/AstroLauncher-Minecraft/releases/latest"
+GITHUB_NEWS_API = "https://api.github.com/repos/AstroSoftwareMoon/AstroLauncher-Minecraft/releases?per_page=10"
+GITHUB_RELEASES_URL = "https://github.com/AstroSoftwareMoon/AstroLauncher-Minecraft/releases"
 
 if _IS_WINDOWS:
     _cfg_base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
@@ -1948,6 +1951,8 @@ class Launcher(ctk.CTk):
         self._ver_shown_count = 0
         self._ver_more_btn = None
         self._ver_search_job = None
+        self._news_loading = False
+        self._updates_checking = False
 
         self._bg_src = None
         self._bg_base_fitted = None
@@ -1967,6 +1972,8 @@ class Launcher(ctk.CTk):
         self.pages = {}
         self.current_page = None
         self._build_play()
+        self._build_installed_versions()
+        self._build_news()
         self._build_profiles()
         self._build_mods()
         self._build_worlds()
@@ -1986,6 +1993,7 @@ class Launcher(ctk.CTk):
         self._load_avatar_image()
         self.after(60, self._redraw_bg_panels)
         self.after(220, self._redraw_bg_panels)
+        self.after(1800, lambda: self.check_for_updates(manual=False))
 
     def _on_escape(self):
         if self._ver_panel_open or self._prof_panel_open or self._folder_panel_open:
@@ -2170,6 +2178,8 @@ class Launcher(ctk.CTk):
         self.nav_btns = {}
         items = [
             ("play",     "▶",  "Jugar"),
+            ("versions", "📥", "Versiones"),
+            ("news",     "📰", "Noticias"),
             ("profiles", "📦", "Perfiles"),
             ("mods",     "🧩", "Catálogo"),
             ("worlds",   "🌍", "Mundos"),
@@ -2181,12 +2191,12 @@ class Launcher(ctk.CTk):
         ]
         for key, icon, tip in items:
             btn = ctk.CTkButton(
-                self.rail, text=icon, width=50, height=42, corner_radius=12,
+                self.rail, text=icon, width=50, height=36, corner_radius=12,
                 fg_color=SIDEBAR_BG, hover_color=OVERLAY_2, bg_color=SIDEBAR_BG,
                 text_color=TEXT, font=(FONT, 18),
                 command=lambda k=key: self.show_page(k),
             )
-            btn.pack(pady=3, padx=10)
+            btn.pack(pady=2, padx=10)
             self.nav_btns[key] = btn
 
         discord_dock_btn = ctk.CTkButton(
@@ -2302,6 +2312,254 @@ class Launcher(ctk.CTk):
         if hook:
             hook()
         self.after(20, self._redraw_bg_panels)
+
+    def _build_installed_versions(self):
+        p = ctk.CTkFrame(self, fg_color=SIDEBAR_BG, corner_radius=0, border_width=0)
+        self.pages["versions"] = p
+        head = w_box(p)
+        head.pack(fill="x", padx=24, pady=(18, 8))
+        w_label(head, "Versiones instaladas", 24, True).pack(side="left")
+        w_button(head, "🔄 Actualizar", self._enter_versions, "ghost").pack(side="right")
+        w_label(
+            p, "Administra las versiones descargadas. Borrar una versión no elimina mundos ni perfiles.",
+            12, color=MUTED,
+        ).pack(anchor="w", padx=24, pady=(0, 10))
+        self.installed_count_lbl = w_label(p, "Cargando...", 12, color=MUTED)
+        self.installed_count_lbl.pack(anchor="w", padx=24, pady=(0, 8))
+        self.installed_versions_list = w_scroll(
+            p, fg_color=SIDEBAR_BG, border_width=0
+        )
+        self.installed_versions_list.pack(fill="both", expand=True, padx=18, pady=(0, 18))
+
+    def _enter_versions(self):
+        self.installed_count_lbl.configure(text="Actualizando versiones instaladas...")
+
+        def work():
+            installed = self._fetch_installed_ids_sync()
+            self.after(0, lambda: self._show_installed_versions(installed))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _show_installed_versions(self, installed):
+        self._installed_ids = set(installed)
+        for child in self.installed_versions_list.winfo_children():
+            child.destroy()
+        if not installed:
+            self.installed_count_lbl.configure(text="No hay versiones instaladas.")
+            w_label(
+                self.installed_versions_list,
+                "Descarga una versión desde Jugar para que aparezca aquí.",
+                13, color=MUTED,
+            ).pack(anchor="w", padx=12, pady=12)
+            return
+
+        self.installed_count_lbl.configure(text=f"{len(installed)} versiones instaladas")
+        for version in sorted(installed, reverse=True):
+            row = w_card(self.installed_versions_list)
+            row.pack(fill="x", padx=8, pady=4)
+            w_label(row, version, 14, True).pack(side="left", padx=16, pady=12)
+            using_profiles = [
+                name for name, profile in self.cfg["profiles"].items()
+                if profile.get("version") == version
+            ]
+            if using_profiles:
+                w_label(
+                    row, f"En uso: {', '.join(using_profiles)}", 11, color=AMBER
+                ).pack(side="left", padx=8)
+            w_button(
+                row, "🗑 Borrar", lambda v=version: self._delete_installed_version(v),
+                "danger", width=110,
+            ).pack(side="right", padx=12, pady=8)
+
+    def _delete_installed_version(self, version):
+        if self.Busy:
+            self.toast("Espera a que termine la instalación o el inicio del juego.", "warning")
+            return
+        if not re.fullmatch(r"[A-Za-z0-9._-]+", version):
+            messagebox.showerror(APP_NAME, "El identificador de versión no es válido.")
+            return
+
+        using_profiles = [
+            name for name, profile in self.cfg["profiles"].items()
+            if profile.get("version") == version
+        ]
+        warning = ""
+        if using_profiles:
+            warning = (
+                "\n\nEsta versión está seleccionada en: "
+                + ", ".join(using_profiles)
+                + ". Tendrás que descargarla de nuevo para jugar con esos perfiles."
+            )
+        if not messagebox.askyesno(
+            APP_NAME,
+            f"¿Borrar los archivos de la versión «{version}»?{warning}",
+        ):
+            return
+
+        versions_root = (Path(self.cfg["minecraft_dir"]) / "versions").resolve()
+        version_dir = (versions_root / version).resolve()
+        if version_dir.parent != versions_root:
+            messagebox.showerror(APP_NAME, "La ruta de la versión no es segura.")
+            return
+        try:
+            if version_dir.exists():
+                shutil.rmtree(version_dir)
+        except OSError as exc:
+            self.log(f"No se pudo borrar la versión {version}: {exc}")
+            messagebox.showerror(APP_NAME, f"No se pudo borrar «{version}»:\n{exc}")
+            return
+
+        self._installed_ids.discard(version)
+        self.toast(f"Versión {version} borrada.", "success")
+        self._enter_versions()
+        self.refresh_versions()
+
+    def _build_news(self):
+        p = ctk.CTkFrame(self, fg_color=SIDEBAR_BG, corner_radius=0, border_width=0)
+        self.pages["news"] = p
+        head = w_box(p)
+        head.pack(fill="x", padx=24, pady=(18, 8))
+        w_label(head, "Noticias de AstroLauncher", 24, True).pack(side="left")
+        w_button(head, "🔄 Actualizar", self.refresh_news, "ghost").pack(side="right")
+        self.news_status_lbl = w_label(
+            p, "Anuncios publicados en GitHub Releases", 12, color=MUTED
+        )
+        self.news_status_lbl.pack(anchor="w", padx=24, pady=(0, 8))
+        self.news_list = w_scroll(p, fg_color=SIDEBAR_BG, border_width=0)
+        self.news_list.pack(fill="both", expand=True, padx=18, pady=(0, 18))
+        w_label(
+            self.news_list, "Abre esta sección para cargar las noticias más recientes.",
+            13, color=MUTED,
+        ).pack(anchor="w", padx=12, pady=12)
+
+    def _enter_news(self):
+        self.refresh_news()
+
+    def refresh_news(self):
+        if self._news_loading:
+            return
+        self._news_loading = True
+        self.news_status_lbl.configure(text="Consultando GitHub Releases...")
+
+        def work():
+            try:
+                releases = http_json(GITHUB_NEWS_API, timeout=12)
+                if not isinstance(releases, list):
+                    raise ValueError("GitHub devolvió una respuesta de noticias no válida.")
+                news = []
+                for release in releases:
+                    if not isinstance(release, dict) or release.get("draft") or release.get("prerelease"):
+                        continue
+                    url = str(release.get("html_url") or "")
+                    if not url.startswith(GITHUB_RELEASES_URL + "/tag/"):
+                        continue
+                    news.append({
+                        "name": str(release.get("name") or release.get("tag_name") or "AstroLauncher"),
+                        "tag": str(release.get("tag_name") or ""),
+                        "body": str(release.get("body") or "Esta publicación no incluye una descripción."),
+                        "date": str(release.get("published_at") or "")[:10],
+                        "url": url,
+                    })
+                self.after(0, lambda: self._show_news(news, None))
+            except Exception as exc:
+                self.after(0, lambda: self._show_news([], str(exc)))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _show_news(self, news, error):
+        self._news_loading = False
+        for child in self.news_list.winfo_children():
+            child.destroy()
+        if error:
+            self.news_status_lbl.configure(text="No se pudieron cargar las noticias.")
+            w_label(
+                self.news_list,
+                "No se pudo conectar a GitHub Releases. Comprueba la conexión y que el "
+                "repositorio AstroSoftwareMoon/AstroLauncher-Minecraft sea público.",
+                13, color=AMBER, justify="left",
+            ).pack(anchor="w", padx=12, pady=12)
+            self.log(f"Error al cargar las noticias de GitHub: {error}")
+            return
+        if not news:
+            self.news_status_lbl.configure(text="No hay publicaciones disponibles.")
+            w_label(self.news_list, "Todavía no hay noticias publicadas.",
+                    13, color=MUTED).pack(anchor="w", padx=12, pady=12)
+            return
+
+        self.news_status_lbl.configure(text=f"{len(news)} publicaciones recientes")
+        for release in news:
+            card = w_card(self.news_list)
+            card.pack(fill="x", padx=8, pady=5)
+            header = w_box(card)
+            header.pack(fill="x", padx=16, pady=(14, 6))
+            w_label(header, f"🚀 {release['name']}", 17, True).pack(side="left")
+            w_label(header, f"{release['tag']}  ·  {release['date']}",
+                    11, color=MUTED).pack(side="right")
+            body = ctk.CTkTextbox(
+                card, height=150, fg_color=OVERLAY, text_color=TEXT,
+                border_width=0, wrap="word", font=(FONT, 13),
+            )
+            body.pack(fill="x", padx=16, pady=(0, 8))
+            body.insert("1.0", release["body"][:12000])
+            body.configure(state="disabled")
+            w_button(
+                card, "Ver anuncio en GitHub",
+                lambda url=release["url"]: webbrowser.open(url),
+                "blue", width=190,
+            ).pack(anchor="w", padx=16, pady=(0, 14))
+
+    def check_for_updates(self, manual=True):
+        if self._updates_checking:
+            if manual:
+                self.toast("Ya se están comprobando las actualizaciones.", "info")
+            return
+        self._updates_checking = True
+
+        def work():
+            release = None
+            error = None
+            try:
+                release = http_json(GITHUB_RELEASES_API, timeout=8)
+                tag = str(release.get("tag_name") or "")
+                if not re.fullmatch(r"v?\d+(?:\.\d+){1,3}", tag):
+                    raise ValueError(f"Etiqueta de versión no válida: {tag!r}")
+                url = str(release.get("html_url") or "")
+                if not url.startswith(GITHUB_RELEASES_URL + "/tag/"):
+                    raise ValueError("GitHub devolvió una URL de release no válida.")
+            except Exception as exc:
+                error = str(exc)
+            self.after(0, lambda: self._finish_update_check(release, manual, error))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _finish_update_check(self, release, manual, error):
+        self._updates_checking = False
+        if error:
+            self.log(f"No se pudo comprobar si hay actualizaciones: {error}")
+            if manual:
+                self.toast(
+                    "No se pudo comprobar la versión. Comprueba la conexión y que GitHub sea público.",
+                    "warning",
+                )
+            return
+
+        latest = release["tag_name"].lstrip("vV")
+        current_parts = tuple(int(part) for part in APP_VERSION.split("."))
+        latest_parts = tuple(int(part) for part in latest.split("."))
+        width = max(len(current_parts), len(latest_parts))
+        current_parts += (0,) * (width - len(current_parts))
+        latest_parts += (0,) * (width - len(latest_parts))
+        if latest_parts <= current_parts:
+            if manual:
+                self.toast(f"AstroLauncher {APP_VERSION} ya está actualizado.", "success")
+            return
+
+        if messagebox.askyesno(
+            APP_NAME,
+            f"Hay una nueva versión ({release['tag_name']}).\n"
+            f"Tu versión actual es {APP_VERSION}.\n\n¿Quieres abrir la página de descarga?",
+        ):
+            webbrowser.open(release["html_url"])
 
     # ======================================================================= #
     #  PÁGINA: JUGAR (Liquid Glass Hero + Selector Integrado sin Ventana Nueva)
@@ -3130,14 +3388,20 @@ class Launcher(ctk.CTk):
         if action == "minimize":
             self.after(0, self.iconify)
         elif action == "close":
-            subprocess.Popen(cmd, cwd=game_dir)
+            popen_kwargs = {}
+            if _IS_WINDOWS:
+                popen_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+            subprocess.Popen(cmd, cwd=game_dir, **popen_kwargs)
             self.after(0, self.destroy)
             return
 
         t0 = time.time()
+        popen_kwargs = {}
+        if _IS_WINDOWS:
+            popen_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
         proc = subprocess.Popen(
             cmd, cwd=game_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            text=True, errors="replace",
+            text=True, errors="replace", **popen_kwargs,
         )
         for line in proc.stdout:
             self.log(line.rstrip())
@@ -4265,6 +4529,10 @@ class Launcher(ctk.CTk):
             quick_actions, "📌 Crear icono en el Escritorio (astrolc)",
             self._make_shortcut_action, "main", width=275, height=40,
         ).pack(side="left")
+        w_button(
+            quick_actions, "🔄 Buscar actualizaciones", self.check_for_updates,
+            "blue", width=220, height=40,
+        ).pack(side="left", padx=(10, 0))
 
         w_label(
             i0, f"Invitación oficial de Discord: {DISCORD_INVITE_URL}",

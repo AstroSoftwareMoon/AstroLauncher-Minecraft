@@ -27,7 +27,7 @@ jobs:
             sep: ":"
             bin_name: AstroLauncher-macOS
             artifact_name: AstroLauncher-macOS
-          - os: ubuntu-latest
+          - os: ubuntu-22.04
             platform_name: Linux
             sep: ":"
             bin_name: AstroLauncher-Linux
@@ -48,7 +48,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-tk python3-dev
+          sudo apt-get install -y python3-tk python3-dev dpkg-dev patchelf libfuse2
 
       - name: Install Python dependencies
         run: |
@@ -58,6 +58,23 @@ jobs:
       - name: Build AstroLauncher executable
         run: |
           python -m PyInstaller --noconfirm --onefile --windowed --name "${{ matrix.bin_name }}" --icon "astrolc.ico" --add-data "astrolc.png${{ matrix.sep }}." --add-data "astrolc.ico${{ matrix.sep }}." --add-data "fondo.jpg${{ matrix.sep }}." --collect-all customtkinter AstroLauncher.py
+
+      - name: Install AppImage packaging tools
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p "$RUNNER_TEMP/appimage-tools"
+          curl -L --fail --retry 3 \
+            -o "$RUNNER_TEMP/appimage-tools/linuxdeploy" \
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          curl -L --fail --retry 3 \
+            -o "$RUNNER_TEMP/appimage-tools/appimagetool" \
+            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x "$RUNNER_TEMP/appimage-tools/"*
+          echo "$RUNNER_TEMP/appimage-tools" >> "$GITHUB_PATH"
+
+      - name: Package Linux installers
+        if: runner.os == 'Linux'
+        run: bash package_linux.sh
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -70,7 +87,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
-          generate_release_notes: true
+          body_path: ${{ github.ref == 'refs/tags/v4.2.3' && '.github/release-notes/v4.2.3.md' || '' }}
+          generate_release_notes: ${{ github.ref != 'refs/tags/v4.2.3' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
