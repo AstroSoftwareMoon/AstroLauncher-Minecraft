@@ -2,7 +2,7 @@
 
 <img src="astrolc.png" alt="AstroLauncher Logo" width="140" />
 
-# ✦ AstroLauncher 4.2.3 · Liquid Glass Edition
+# ✦ AstroLauncher 4.3.1 · Liquid Glass Edition
 
 **Launcher de Minecraft multiplataforma (Windows, macOS y Linux) con estética Apple Liquid Glass.**
 

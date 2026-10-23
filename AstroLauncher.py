@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-AstroLauncher 4.2.3 — Liquid Glass Edition
+AstroLauncher 4.3.1 — Liquid Glass Edition
 Launcher de Minecraft multiplataforma (Windows, macOS y Linux).
 Diseño inspirado en Apple Liquid Glass, con icono oficial astrolc.png.
 """
@@ -243,7 +243,7 @@ FONT = "Segoe UI" if _IS_WINDOWS else ("SF Pro Display" if _IS_MACOS else "Ubunt
 MONO_FONT = "Consolas" if _IS_WINDOWS else ("Menlo" if _IS_MACOS else "DejaVu Sans Mono")
 
 APP_NAME = "AstroLauncher"
-APP_VERSION = "4.2.3"
+APP_VERSION = "4.3.1"
 DISCORD_URL = "https://discord.gg/wPdVN2rhKy"
 GITHUB_RELEASES_API = "https://api.github.com/repos/AstroSoftwareMoon/AstroLauncher-Minecraft/releases/latest"
 GITHUB_NEWS_API = "https://api.github.com/repos/AstroSoftwareMoon/AstroLauncher-Minecraft/releases?per_page=10"
