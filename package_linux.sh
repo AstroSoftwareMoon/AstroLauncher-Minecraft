@@ -38,6 +38,7 @@ fi
 ARCH="$(dpkg --print-architecture)"
 DEB_ROOT="$ROOT_DIR/build/linux/deb-root"
 APP_DIR="$ROOT_DIR/build/linux/AppDir"
+ICON_FILE="$ROOT_DIR/build/linux/astrolauncher.png"
 mkdir -p "$DEB_ROOT/DEBIAN" \
     "$DEB_ROOT/usr/bin" \
     "$DEB_ROOT/usr/share/applications" \
@@ -45,8 +46,24 @@ mkdir -p "$DEB_ROOT/DEBIAN" \
     "$APP_DIR/usr/bin" \
     "$APP_DIR/usr/share/icons/hicolor/512x512/apps"
 
+python - "$ROOT_DIR/astrolc.png" "$ICON_FILE" <<'PY'
+import sys
+from PIL import Image
+
+source, destination = sys.argv[1:]
+with Image.open(source) as image:
+    image = image.convert("RGBA")
+    image.thumbnail((512, 512), Image.Resampling.LANCZOS)
+    icon = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+    icon.alpha_composite(image, ((512 - image.width) // 2, (512 - image.height) // 2))
+    icon.save(destination, format="PNG")
+with Image.open(destination) as icon:
+    if icon.size != (512, 512):
+        raise RuntimeError(f"El icono generado tiene un tamaño inesperado: {icon.size}")
+PY
+
 install -m 0755 "$BINARY" "$DEB_ROOT/usr/bin/astrolauncher"
-install -m 0644 astrolc.png "$DEB_ROOT/usr/share/icons/hicolor/512x512/apps/astrolauncher.png"
+install -m 0644 "$ICON_FILE" "$DEB_ROOT/usr/share/icons/hicolor/512x512/apps/astrolauncher.png"
 cat > "$DEB_ROOT/usr/share/applications/astrolauncher.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
@@ -74,7 +91,7 @@ dpkg-deb --build --root-owner-group "$DEB_ROOT" \
     "$ROOT_DIR/dist/AstroLauncher_${VERSION}_${ARCH}.deb"
 
 install -m 0755 "$BINARY" "$APP_DIR/usr/bin/astrolauncher"
-install -m 0644 astrolc.png "$APP_DIR/usr/share/icons/hicolor/512x512/apps/astrolauncher.png"
+install -m 0644 "$ICON_FILE" "$APP_DIR/usr/share/icons/hicolor/512x512/apps/astrolauncher.png"
 cat > "$APP_DIR/astrolauncher.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
@@ -92,7 +109,7 @@ APPIMAGE_EXTRACT_AND_RUN=1 "$LINUXDEPLOY" \
     --appdir "$APP_DIR" \
     --executable "$APP_DIR/usr/bin/astrolauncher" \
     --desktop-file "$APP_DIR/astrolauncher.desktop" \
-    --icon-file "$ROOT_DIR/astrolc.png" \
+    --icon-file "$ICON_FILE" \
     --output appimage
 APPIMAGE_FILE="$(find . -maxdepth 1 -type f -name '*.AppImage' -print -quit)"
 if [[ -z "$APPIMAGE_FILE" ]]; then
