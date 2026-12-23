@@ -14,3 +14,5 @@ Desktop.ini
 
 android/work/
 android/out/
+*.jks
+*.keystore

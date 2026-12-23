@@ -1,5 +1,5 @@
 diff --git a/app_pojavlauncher/build.gradle b/app_pojavlauncher/build.gradle
-index 11a696b..a6c74ff 100644
+index 11a696b..20a16da 100644
 --- a/app_pojavlauncher/build.gradle
 +++ b/app_pojavlauncher/build.gradle
 @@ -86,10 +86,10 @@ android {
@@ -27,8 +27,8 @@ index 11a696b..a6c74ff 100644
          targetSdkVersion 34
 -        versionCode 10000000
 -        versionName getVersionName()
-+        versionCode 50000
-+        versionName "5.0.0"
++        versionCode((System.getenv("ASTRO_VERSION") ?: "5.0.0").tokenize(".").collect { it as int }.inject(0) { a, n -> a * 100 + n })
++        versionName(System.getenv("ASTRO_VERSION") ?: "5.0.0")
          multiDexEnabled true //important
          resValue 'string', 'curseforge_api_key', getCFApiKey()
          externalNativeBuild {
