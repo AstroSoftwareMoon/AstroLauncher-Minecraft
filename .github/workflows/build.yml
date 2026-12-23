@@ -1,4 +1,4 @@
-name: Build AstroLauncher (Windows, macOS & Linux)
+name: Build AstroLauncher
 
 on:
   push:
@@ -71,9 +71,55 @@ jobs:
           name: ${{ matrix.name }}
           path: out/*
 
+  android:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # El motor pide JDK 8 para un módulo; la última versión de la lista es la que ejecuta Gradle.
+          java-version: |
+            8
+            21
+
+      # La clave solo se usa en main y en los tags. Sin ella se compila un APK de pruebas, que no se publica.
+      - name: Load signing key
+        id: key
+        env:
+          KEYSTORE_BASE64: ${{ github.event_name != 'pull_request' && secrets.ASTRO_KEYSTORE_BASE64 || '' }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/astro.jks"
+            echo "kind=release" >> "$GITHUB_OUTPUT"
+            echo "name=AstroLauncher-Android" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Sin ASTRO_KEYSTORE_BASE64: el APK es de pruebas y no se añade a la release."
+            echo "kind=debug" >> "$GITHUB_OUTPUT"
+            echo "name=Pruebas-Android" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build APK
+        env:
+          KIND: ${{ steps.key.outputs.kind }}
+          ASTRO_KEYSTORE: ${{ runner.temp }}/astro.jks
+          ASTRO_KEYSTORE_PASSWORD: ${{ steps.key.outputs.kind == 'release' && secrets.ASTRO_KEYSTORE_PASSWORD || '' }}
+        run: |
+          export ASTRO_VERSION="$(node -p "require('./package.json').version")"
+          android/build.sh "$KIND"
+          mv android/out/AstroLauncher-Android.apk "android/out/AstroLauncher_${ASTRO_VERSION}_android.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.key.outputs.name }}
+          path: android/out/*.apk
+          if-no-files-found: error
+
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    # Android es experimental: si falla, los instaladores de ordenador se publican igual.
+    if: startsWith(github.ref, 'refs/tags/v') && !cancelled() && needs.build.result == 'success'
+    needs: [ build, android ]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -82,6 +128,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: out
+          pattern: AstroLauncher-*
           merge-multiple: true
       - name: Find release notes
         id: notes
