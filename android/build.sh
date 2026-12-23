@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Descarga el motor Amethyst en una versión fija, le aplica la capa de AstroLauncher y compila el APK.
-# Necesita JDK 21 y ANDROID_HOME con el SDK aceptado. Uso: ./build.sh [debug|release]
+# Necesita JDK 21 y JDK 8, y ANDROID_HOME con las licencias del SDK aceptadas. Uso: ./build.sh [debug|release]
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 commit=9423d6054115767b56de7ed0b83ed18fc1eba3c2

@@ -1,5 +1,5 @@
 diff --git a/app_pojavlauncher/build.gradle b/app_pojavlauncher/build.gradle
-index 11a696b..996f1fd 100644
+index 11a696b..a6c74ff 100644
 --- a/app_pojavlauncher/build.gradle
 +++ b/app_pojavlauncher/build.gradle
 @@ -86,10 +86,10 @@ android {
@@ -17,7 +17,7 @@ index 11a696b..996f1fd 100644
          }
          googlePlayBuild {
              storeFile file("upload.jks")
-@@ -100,7 +100,7 @@ android {
+@@ -100,11 +100,11 @@ android {
      }
  
      defaultConfig {
@@ -25,7 +25,13 @@ index 11a696b..996f1fd 100644
 +        applicationId "com.astrosoftwaremoon.astrolauncher"
          minSdkVersion 21
          targetSdkVersion 34
-         versionCode 10000000
+-        versionCode 10000000
+-        versionName getVersionName()
++        versionCode 50000
++        versionName "5.0.0"
+         multiDexEnabled true //important
+         resValue 'string', 'curseforge_api_key', getCFApiKey()
+         externalNativeBuild {
 @@ -122,11 +122,11 @@ android {
              shrinkResources false
              proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -352,14 +358,16 @@ index 4da162a..bd2e58d 100644
  
      <style name="ThickDivider">
 diff --git a/settings.gradle b/settings.gradle
-index e2626f6..5f92df1 100644
+index e2626f6..cd5583a 100644
 --- a/settings.gradle
 +++ b/settings.gradle
-@@ -2,6 +2,7 @@ pluginManagement {
+@@ -1,7 +1,8 @@
+ pluginManagement {
      repositories {
-         gradlePluginPortal()
-         google()
+-        gradlePluginPortal()
 +        mavenCentral()
+         google()
++        gradlePluginPortal()
      }
  }
  

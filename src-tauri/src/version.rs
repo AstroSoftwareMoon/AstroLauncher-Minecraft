@@ -1,5 +1,5 @@
 //! Formato `version.json` de Mojang: reglas, herencia entre versiones y librerías.
-use crate::net::Download;
+use crate::net::{join_inside, Download};
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -205,7 +205,7 @@ impl Library {
             };
             let path = match &a.path {
                 Some(p) => crate::net::join_inside(libraries, p)?,
-                None => libraries.join(maven_path(&self.name)?),
+                None => join_inside(libraries, &maven_path(&self.name)?)?,
             };
             let urls = if a.url.is_empty() { vec![] } else { vec![a.url.clone()] };
             return Ok(Some(Download { urls, path, ..Default::default() }.sha1(a.sha1.clone()).size(a.size)));

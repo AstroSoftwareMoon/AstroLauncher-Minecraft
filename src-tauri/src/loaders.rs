@@ -269,7 +269,7 @@ async fn run_installer(
     if let (Some(old), Some(info)) = (&profile.install, &profile.version_info) {
         let id = info["id"].as_str().context("Instalador sin identificador de versión")?.to_string();
         let jar = read_entry(&mut zip, &old.file_path)?;
-        write_file(&libraries.join(maven_path(&old.path)?), &jar)?;
+        write_file(&join_inside(&libraries, &maven_path(&old.path)?)?, &jar)?;
         let mut info = info.clone();
         if info.get("inheritsFrom").is_none() {
             info["inheritsFrom"] = mc.into();
@@ -343,7 +343,7 @@ async fn run_installer(
 /// `[coordenada]` es una ruta de librería, `'texto'` un literal y el resto se usa tal cual.
 fn literal(value: &str, libraries: &Path) -> Result<String> {
     if let Some(coord) = value.strip_prefix('[').and_then(|v| v.strip_suffix(']')) {
-        return Ok(libraries.join(maven_path(coord)?).display().to_string());
+        return Ok(join_inside(libraries, &maven_path(coord)?)?.display().to_string());
     }
     if let Some(text) = value.strip_prefix('\'').and_then(|v| v.strip_suffix('\'')) {
         return Ok(text.to_string());
@@ -395,10 +395,10 @@ async fn run_processor(
     if !outputs.is_empty() && up_to_date(&outputs) {
         return Ok(());
     }
-    let jar = libraries.join(maven_path(&step.jar)?);
+    let jar = join_inside(libraries, &maven_path(&step.jar)?)?;
     let mut cp = vec![jar.display().to_string()];
     for c in &step.classpath {
-        cp.push(libraries.join(maven_path(c)?).display().to_string());
+        cp.push(join_inside(libraries, &maven_path(c)?)?.display().to_string());
     }
     let mut cmd = crate::launch::command(java);
     cmd.current_dir(root)
@@ -450,7 +450,7 @@ mod tests {
         let libs = Path::new("/l");
         let vars = HashMap::from([("ROOT".to_string(), "/r".to_string())]);
         assert_eq!(expand("{ROOT}/x", &vars, libs).unwrap(), "/r/x");
-        assert_eq!(expand("[a.b:c:1@txt]", &vars, libs).unwrap(), "/l/a/b/c/1/c-1.txt");
+        assert_eq!(expand("[a.b:c:1@txt]", &vars, libs).unwrap(), libs.join("a").join("b").join("c").join("1").join("c-1.txt").display().to_string());
         assert_eq!(expand("--task", &vars, libs).unwrap(), "--task");
         assert!(expand("{NOPE}", &vars, libs).is_err());
         assert_eq!(literal("'abc'", libs).unwrap(), "abc");

@@ -8,6 +8,8 @@ la traducción de OpenGL y los controles táctiles. Aquí solo está lo que camb
 - `overlay/`: iconos y fondo.
 - `build.sh`: descarga el motor en una versión fija, aplica los cambios y compila.
 
+Necesitas JDK 21, JDK 8 (lo pide un módulo del motor) y el SDK de Android.
+
 ```bash
 export ANDROID_HOME=~/Android/Sdk
 ./build.sh            # deja out/AstroLauncher-Android.apk
