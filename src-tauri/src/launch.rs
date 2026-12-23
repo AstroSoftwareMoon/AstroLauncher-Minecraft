@@ -359,6 +359,8 @@ pub fn diagnose(text: &str) -> Vec<String> {
          "Dos mods entran en conflicto. Desactiva los últimos que instalaste y prueba de nuevo."),
         (&["GLFW error", "Pixel format not accelerated", "WGL: The driver does not appear to support OpenGL", "Failed to create window"],
          "Error gráfico: actualiza los controladores de tu tarjeta gráfica."),
+        (&["LinuxDisplay.getAvailableDisplayModes"],
+         "Las versiones hasta 1.12.2 necesitan «xrandr». Instala el paquete x11-xserver-utils (o xorg-xrandr) y vuelve a abrir el juego."),
         (&["Unrecognized VM option", "Unrecognized option:", "Invalid maximum heap size"],
          "Java no reconoce uno de los argumentos adicionales del perfil."),
         (&["No space left on device", "There is not enough space on the disk"],
@@ -483,6 +485,7 @@ mod tests {
     #[test]
     fn diagnoses_common_crashes() {
         assert!(diagnose("java.lang.OutOfMemoryError: Java heap")[0].contains("memoria"));
+        assert!(diagnose("at org.lwjgl.opengl.LinuxDisplay.getAvailableDisplayModes(LinuxDisplay.java:951)")[0].contains("xrandr"));
         assert!(diagnose("todo bien").is_empty());
     }
 }

@@ -4,6 +4,8 @@ mod config;
 mod content;
 mod install;
 mod launch;
+#[cfg(test)]
+mod live;
 mod loaders;
 mod net;
 mod servers;

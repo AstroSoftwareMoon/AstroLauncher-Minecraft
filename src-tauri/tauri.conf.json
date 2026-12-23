@@ -43,6 +43,7 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "linux": { "deb": { "recommends": ["x11-xserver-utils"] } },
     "windows": { "nsis": { "languages": ["Spanish"], "installMode": "currentUser" } }
   }
 }
