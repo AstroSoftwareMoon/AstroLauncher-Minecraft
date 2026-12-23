@@ -61,7 +61,7 @@ jobs:
         run: |
           mkdir -p out
           find src-tauri/target -path '*/release/bundle/*' -type f \
-            \( -name '*-setup.exe' -o -name '*.dmg' -o -name '*.deb' -o -name '*.AppImage' \) \
+            -name 'AstroLauncher_*' \( -name '*-setup.exe' -o -name '*.dmg' -o -name '*.deb' -o -name '*.AppImage' \) \
             -exec cp {} out/ \;
           ls -l out
           test -n "$(ls out)"
@@ -117,8 +117,9 @@ jobs:
           if-no-files-found: error
 
   release:
-    # Android es experimental: si falla, los instaladores de ordenador se publican igual.
-    if: startsWith(github.ref, 'refs/tags/v') && !cancelled() && needs.build.result == 'success'
+    # Se publica lo que haya compilado. Si un sistema falla o GitHub no le da máquina, al relanzar
+    # solo ese trabajo se añade a la misma release.
+    if: startsWith(github.ref, 'refs/tags/v') && !cancelled()
     needs: [ build, android ]
     runs-on: ubuntu-latest
     permissions:
@@ -130,6 +131,13 @@ jobs:
           path: out
           pattern: AstroLauncher-*
           merge-multiple: true
+      - name: Check packages
+        run: |
+          ls -l out
+          for f in setup.exe universal.dmg amd64.deb amd64.AppImage android.apk; do
+            ls out/*"$f" >/dev/null 2>&1 || echo "::warning::Falta $f en esta release."
+          done
+          test -n "$(ls out)"
       - name: Find release notes
         id: notes
         run: |
