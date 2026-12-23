@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><bitmap android:src="@drawable/astro_fondo" android:gravity="fill" /></item>
+    <item><shape><gradient android:angle="270" android:startColor="#99060B1C" android:centerColor="#33060B1C" android:endColor="#CC060B1C" /></shape></item>
+</layer-list>

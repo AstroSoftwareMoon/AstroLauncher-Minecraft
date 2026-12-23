@@ -1,29 +1,16 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-
-# Virtual environments
-venv/
-.venv/
-env/
-ENV/
-
-# PyInstaller
-build/
+node_modules/
 dist/
-*.spec
+src-tauri/target/
+src-tauri/gen/
+*.tsbuildinfo
 
-# IDE / OS
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
 Desktop.ini
-
-# Logs and local temp
 *.log
 *.part
 
+android/work/
+android/out/
