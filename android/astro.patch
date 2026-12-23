@@ -351,3 +351,15 @@ index 4da162a..bd2e58d 100644
      </style>
  
      <style name="ThickDivider">
+diff --git a/settings.gradle b/settings.gradle
+index e2626f6..5f92df1 100644
+--- a/settings.gradle
++++ b/settings.gradle
+@@ -2,6 +2,7 @@ pluginManagement {
+     repositories {
+         gradlePluginPortal()
+         google()
++        mavenCentral()
+     }
+ }
+ 
