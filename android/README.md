@@ -1,0 +1,22 @@
+# AstroLauncher para Android
+
+Ejecuta Minecraft: Java Edition en el móvil. Usa el motor libre
+[Amethyst](https://github.com/AngelAuraMC/Amethyst-Android) (LGPL-3.0), que trae Java para Android,
+la traducción de OpenGL y los controles táctiles. Aquí solo está lo que cambia AstroLauncher:
+
+- `astro.patch`: nombre, colores, botones, enlaces y descarga automática de Java 8.
+- `overlay/`: iconos y fondo.
+- `build.sh`: descarga el motor en una versión fija, aplica los cambios y compila.
+
+```bash
+export ANDROID_HOME=~/Android/Sdk
+./build.sh            # deja out/AstroLauncher-Android.apk
+```
+
+Para firmar una versión pública usa `./build.sh release` con `ASTRO_KEYSTORE`,
+`ASTRO_KEYSTORE_PASSWORD` y `ASTRO_KEY_ALIAS`.
+
+Hay que iniciar sesión una vez con una cuenta de Microsoft que tenga Minecraft: Java Edition. Después
+se pueden crear cuentas locales y jugar sin conexión. Sin el juego comprado queda la demo.
+
+Los cambios de esta carpeta sobre Amethyst se publican también bajo LGPL-3.0.

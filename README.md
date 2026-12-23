@@ -40,6 +40,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 | --- | --- |
 | `src/` | Interfaz en React y TypeScript |
 | `src-tauri/src/` | Núcleo en Rust: descargas, loaders, lanzamiento, cuentas, skins |
+| `android/` | Capa de AstroLauncher sobre el motor Amethyst para móvil (en preparación, sin APK publicado) |
 | `legacy/` | La versión 4.2.3 en Python, como referencia |
 
 GitHub Actions compila los tres sistemas en cada push a `main` y publica una release al crear un tag `v*`.

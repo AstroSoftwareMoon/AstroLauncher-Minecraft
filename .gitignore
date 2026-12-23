@@ -11,3 +11,6 @@ Thumbs.db
 Desktop.ini
 *.log
 *.part
+
+android/work/
+android/out/

@@ -1,0 +1,353 @@
+diff --git a/app_pojavlauncher/build.gradle b/app_pojavlauncher/build.gradle
+index 11a696b..996f1fd 100644
+--- a/app_pojavlauncher/build.gradle
++++ b/app_pojavlauncher/build.gradle
+@@ -86,10 +86,10 @@ android {
+             keyPassword "android"
+         }
+         customRelease {
+-            storeFile file("aamc_upload.jks")
+-            storePassword System.getenv("GPLAY_KEYSTORE_PASSWORD")
+-            keyAlias "android_github_release"
+-            keyPassword System.getenv("GPLAY_KEYSTORE_PASSWORD")
++            storeFile file(System.getenv("ASTRO_KEYSTORE") ?: "astro.jks")
++            storePassword System.getenv("ASTRO_KEYSTORE_PASSWORD")
++            keyAlias System.getenv("ASTRO_KEY_ALIAS") ?: "astrolauncher"
++            keyPassword System.getenv("ASTRO_KEYSTORE_PASSWORD")
+         }
+         googlePlayBuild {
+             storeFile file("upload.jks")
+@@ -100,7 +100,7 @@ android {
+     }
+ 
+     defaultConfig {
+-        applicationId "org.angelauramc.amethyst"
++        applicationId "com.astrosoftwaremoon.astrolauncher"
+         minSdkVersion 21
+         targetSdkVersion 34
+         versionCode 10000000
+@@ -122,11 +122,11 @@ android {
+             shrinkResources false
+             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+             signingConfig signingConfigs.customDebug
+-            resValue "string", "app_name", "Amethyst (Debug)"
+-            resValue "string", "app_short_name", "Amethyst (Debug)"
+-            resValue 'string', 'application_package', 'org.angelauramc.amethyst.debug'
+-            resValue 'string', 'storageProviderAuthorities', 'org.angelauramc.amethyst.scoped.gamefolder.debug'
+-            resValue 'string', 'shareProviderAuthority', 'org.angelauramc.amethyst.scoped.controlfolder.debug'
++            resValue "string", "app_name", "AstroLauncher (Debug)"
++            resValue "string", "app_short_name", "AstroLauncher (Debug)"
++            resValue 'string', 'application_package', 'com.astrosoftwaremoon.astrolauncher.debug'
++            resValue 'string', 'storageProviderAuthorities', 'com.astrosoftwaremoon.astrolauncher.scoped.gamefolder.debug'
++            resValue 'string', 'shareProviderAuthority', 'com.astrosoftwaremoon.astrolauncher.scoped.controlfolder.debug'
+         }
+         proguard {
+             initWith debug
+@@ -146,10 +146,10 @@ android {
+             // defaultConfig already set
+             // multiDexEnabled = true
+             // debuggable = true
+-            resValue "string", "app_name", "Amethyst"
+-            resValue "string", "app_short_name", "Amethyst"
+-            resValue 'string', 'storageProviderAuthorities', 'org.angelauramc.amethyst.scoped.gamefolder'
+-            resValue 'string', 'application_package', 'org.angelauramc.amethyst'
++            resValue "string", "app_name", "AstroLauncher"
++            resValue "string", "app_short_name", "AstroLauncher"
++            resValue 'string', 'storageProviderAuthorities', 'com.astrosoftwaremoon.astrolauncher.scoped.gamefolder'
++            resValue 'string', 'application_package', 'com.astrosoftwaremoon.astrolauncher'
+         }
+         gplay {
+             initWith release
+diff --git a/app_pojavlauncher/src/main/java/com/kdt/mcgui/LauncherMenuButton.java b/app_pojavlauncher/src/main/java/com/kdt/mcgui/LauncherMenuButton.java
+index 365824e..88c21f8 100644
+--- a/app_pojavlauncher/src/main/java/com/kdt/mcgui/LauncherMenuButton.java
++++ b/app_pojavlauncher/src/main/java/com/kdt/mcgui/LauncherMenuButton.java
+@@ -34,7 +34,7 @@ public class LauncherMenuButton extends ExtendedButton {
+     private void setSettings(){
+         Resources resources = getContext().getResources();
+ 
+-        int padding = resources.getDimensionPixelSize(R.dimen._22sdp);
++        int padding = resources.getDimensionPixelSize(R.dimen._16sdp);
+         setCompoundDrawablePadding(padding);
+         setPaddingRelative(padding, 0, 0, 0);
+         setGravity(Gravity.CENTER_VERTICAL);
+@@ -43,7 +43,7 @@ public class LauncherMenuButton extends ExtendedButton {
+ 
+         // Set drawable size
+         int[] sizes = getExtendedViewData().getSizeCompounds();
+-        sizes[0] = resources.getDimensionPixelSize(R.dimen._30sdp);
++        sizes[0] = resources.getDimensionPixelSize(R.dimen._22sdp);
+         getExtendedViewData().setSizeCompounds(sizes);
+         postProcessDrawables();
+     }
+diff --git a/app_pojavlauncher/src/main/java/com/kdt/mcgui/MineButton.java b/app_pojavlauncher/src/main/java/com/kdt/mcgui/MineButton.java
+index 8d5c65f..25edf92 100644
+--- a/app_pojavlauncher/src/main/java/com/kdt/mcgui/MineButton.java
++++ b/app_pojavlauncher/src/main/java/com/kdt/mcgui/MineButton.java
+@@ -23,6 +23,7 @@ public class MineButton extends androidx.appcompat.widget.AppCompatButton {
+ 		setTypeface(ResourcesCompat.getFont(getContext(), R.font.noto_sans_bold));
+ 		setBackground(ResourcesCompat.getDrawable(getResources(), R.drawable.mine_button_background, null));
+ 		setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimensionPixelSize(R.dimen._13ssp));
++		setTextColor(getResources().getColor(R.color.on_primary));
+ 	}
+ 
+ }
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/NewJREUtil.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/NewJREUtil.java
+index 76ca98c..edd8a3d 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/NewJREUtil.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/NewJREUtil.java
+@@ -79,8 +79,11 @@ public class NewJREUtil {
+     /** @return true if everything is good, false otherwise.  */
+     public static boolean installNewJreIfNeeded(Activity activity, JMinecraftVersionList.Version versionInfo) {
+         //Now we have the reliable information to check if our runtime settings are good enough
+-        if (versionInfo.javaVersion == null || versionInfo.javaVersion.component.equalsIgnoreCase("jre-legacy"))
++        if (versionInfo.javaVersion == null || versionInfo.javaVersion.component.equalsIgnoreCase("jre-legacy")) {
++            // El APK no trae Java 8: se descarga la primera vez que hace falta
++            if (MultiRTUtils.getExactJreName(8) == null) tryDownloadRuntime(activity, 8);
+             return true;
++        }
+ 
+         int gameRequiredVersion = versionInfo.javaVersion.majorVersion;
+ 
+diff --git a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java
+index bf198fa..0ed5021 100644
+--- a/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java
++++ b/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java
+@@ -118,7 +118,7 @@ public final class Tools {
+ 
+     public static final Gson GLOBAL_GSON = new GsonBuilder().setPrettyPrinting().create();
+ 
+-    public static final String URL_HOME = "https://wiki.angelauramc.dev";
++    public static final String URL_HOME = "https://github.com/AstroSoftwareMoon/AstroLauncher-Minecraft/releases";
+     public static String NATIVE_LIB_DIR;
+     public static String DIR_DATA; //Initialized later to get context
+     public static File DIR_CACHE;
+diff --git a/app_pojavlauncher/src/main/res/drawable/mine_button_background.xml b/app_pojavlauncher/src/main/res/drawable/mine_button_background.xml
+index fb3d9b1..94c2f81 100644
+--- a/app_pojavlauncher/src/main/res/drawable/mine_button_background.xml
++++ b/app_pojavlauncher/src/main/res/drawable/mine_button_background.xml
+@@ -1,6 +1,21 @@
+-<?xml version="1.0" encoding="utf-8" ?>
++<?xml version="1.0" encoding="utf-8"?>
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+-    <item android:state_pressed="true" android:drawable="@drawable/mine_button_focused" />
+-    <item android:state_enabled="false" android:drawable="@drawable/mine_button_focused" />
+-    <item android:drawable="@drawable/mine_button_unfocused" />
++    <item android:state_pressed="true">
++        <shape android:shape="rectangle">
++            <corners android:radius="@dimen/_10sdp" />
++            <gradient android:angle="270" android:startColor="@color/primary" android:endColor="@color/primary_dark" />
++        </shape>
++    </item>
++    <item android:state_enabled="false">
++        <shape android:shape="rectangle">
++            <corners android:radius="@dimen/_10sdp" />
++            <gradient android:angle="270" android:startColor="#66FF9D3C" android:endColor="#66FF9D3C" />
++        </shape>
++    </item>
++    <item>
++        <shape android:shape="rectangle">
++            <corners android:radius="@dimen/_10sdp" />
++            <gradient android:angle="270" android:startColor="@color/primary_light" android:endColor="@color/primary" />
++        </shape>
++    </item>
+ </selector>
+diff --git a/app_pojavlauncher/src/main/res/layout-land/fragment_launcher.xml b/app_pojavlauncher/src/main/res/layout-land/fragment_launcher.xml
+index 3cf2f0b..de9d1fc 100644
+--- a/app_pojavlauncher/src/main/res/layout-land/fragment_launcher.xml
++++ b/app_pojavlauncher/src/main/res/layout-land/fragment_launcher.xml
+@@ -8,7 +8,7 @@
+     android:layout_width="fill_parent"
+     android:layout_height="fill_parent"
+     android:orientation="vertical"
+-    android:background="@color/background_app">
++    android:background="@drawable/astro_sky">
+ 
+     <ScrollView
+         android:layout_width="0dp"
+diff --git a/app_pojavlauncher/src/main/res/layout/fragment_launcher.xml b/app_pojavlauncher/src/main/res/layout/fragment_launcher.xml
+index ad6f722..914851b 100644
+--- a/app_pojavlauncher/src/main/res/layout/fragment_launcher.xml
++++ b/app_pojavlauncher/src/main/res/layout/fragment_launcher.xml
+@@ -8,7 +8,7 @@
+ 	android:layout_width="fill_parent"
+ 	android:layout_height="fill_parent"
+ 	android:orientation="vertical"
+-	android:background="@color/background_app"
++	android:background="@drawable/astro_sky"
+ 	>
+ 	<ScrollView
+ 		android:layout_width="match_parent"
+diff --git a/app_pojavlauncher/src/main/res/values-es/strings.xml b/app_pojavlauncher/src/main/res/values-es/strings.xml
+index 21565a6..b4db026 100644
+--- a/app_pojavlauncher/src/main/res/values-es/strings.xml
++++ b/app_pojavlauncher/src/main/res/values-es/strings.xml
+@@ -12,7 +12,7 @@
+     <!-- AlertDialog title -->
+     <string name="alerttitle_installmod">Seleccione un instalador de modificaciones</string>
+     <!-- Error messages -->
+-    <string name="error_fatal">Amethyst se ha detenido de forma inesperada</string>
++    <string name="error_fatal">AstroLauncher se ha detenido de forma inesperada</string>
+     <string name="error_no_version">¡No hay versiones!</string>
+     <string name="error_show_more">Mostrar más</string>
+     <string name="error_show_less">Mostrar menos</string>
+@@ -195,7 +195,7 @@
+     <string name="arc_capes_title">Capas de Comestica</string>
+     <string name="arc_capes_desc">Activa las capas de Cosmetica (anteriormente Arc). Para más información ve a esta página https://cosmetica.cc. Necesitas Optifine.</string>
+     <string name="notif_channel_name">General</string>
+-    <string name="lazy_service_default_title">Servicio de primer plano de Amethyst</string>
++    <string name="lazy_service_default_title">Servicio de primer plano de AstroLauncher</string>
+     <string name="mcl_setting_veroption_installed">Instalada</string>
+     <string name="use_global_default">(Usar predeterminado global)</string>
+     <string name="default_control">Controles por defecto</string>
+@@ -224,7 +224,7 @@
+     <string name="preference_gyro_sample_rate_title">Tasa de muestreo del giroscopio</string>
+     <string name="preference_gyro_sample_rate_description">Si tienes problemas de rendimiento con el giroscopio, sube esto.</string>
+     <string name="microsoft_login_retry_later">Demasiadas solicitudes, inténtalo de nuevo más tarde.</string>
+-    <string name="storage_required">PojavLauncher necesita que el almacenamiento externo esté conectado, por favor reconéctalo y reinicia la aplicación.</string>
++    <string name="storage_required">AstroLauncher necesita que el almacenamiento externo esté conectado, por favor reconéctalo y reinicia la aplicación.</string>
+     <string name="mcl_setting_title_buttonallcaps">Usa únicamente letras mayúsculas en las etiquetas de los botones</string>
+     <string name="mcl_setting_subtitle_buttonallcaps">Desactiva esta opción si quieres usar letras minúsculas en tus controles.</string>
+     <string name="create_profile">Crear un nuevo perfil</string>
+@@ -249,7 +249,7 @@
+     <string name="forge_dl_progress">Descargando instalador para %s</string>
+     <string name="forge_dl_searching">Buscando el número de la versión de Forge</string>
+     <string name="modloader_dl_failed_to_load_list">Oh no, ¡Ocurrió un error cargando la lista de versiones!</string>
+-    <string name="forge_dl_no_installer">Lo siento, pero esta versión de Forge no tiene un instalador, lo cúal aún no esta soportado por Pojav.</string>
++    <string name="forge_dl_no_installer">Lo siento, pero esta versión de Forge no tiene un instalador, lo cúal aún no esta soportado por AstroLauncher.</string>
+     <string name="forge_dl_select_version">Elige la versión de Forge</string>
+     <string name="fabric_dl_progress">Descargando metadatos del cargador %s</string>
+     <string name="fabric_dl_loader_version">Versión del cargador %s</string>
+@@ -310,7 +310,7 @@
+     <string name="preference_category_miscellaneous">Ajustes varios</string>
+     <string name="preference_category_video">Ajustes de video</string>
+     <string name="notification_permission_dialog_title">Permiso requerido</string>
+-    <string name="notification_permission_dialog_text">PojavLauncher necesita un permiso para enviar notificaciones para evitar que las descargas del juego o modpacks se detengan cuando minimizes la aplicación. Sin este permiso, Android puede cancelar tus descargas cuando PojavLauncher esté en segundo plano.</string>
++    <string name="notification_permission_dialog_text">AstroLauncher necesita un permiso para enviar notificaciones para evitar que las descargas del juego o modpacks se detengan cuando minimizes la aplicación. Sin este permiso, Android puede cancelar tus descargas cuando AstroLauncher esté en segundo plano.</string>
+     <string name="notification_permission_toast">Siempre puedes cambiar de opinión más tarde yendo a Ajustes</string>
+     <string name="preference_ask_for_notification_title">Permitir notificaciones</string>
+     <string name="preference_ask_for_notification_description">Haz clic para volver a solicitar el permiso de notificaciones, necesario para qué las descargas en segundo plano del juego/modpack funcionen correctamente.</string>
+diff --git a/app_pojavlauncher/src/main/res/values/colors.xml b/app_pojavlauncher/src/main/res/values/colors.xml
+index 927d969..8ef80a6 100644
+--- a/app_pojavlauncher/src/main/res/values/colors.xml
++++ b/app_pojavlauncher/src/main/res/values/colors.xml
+@@ -3,13 +3,19 @@
+     <color name="control_button_color">#4CC4C4C4</color>
+     <color name="control_button_pressed_color">#4D000000</color>
+ 
+-    <color name="minebutton_color">#9649b8</color>
+-    <color name="background_app">#181818</color>
++    <color name="minebutton_color">#FF9FDC</color>
++    <color name="background_app">#060B1C</color>
+     <color name="divider">@color/background_overlay</color>
+-    <color name="background_overlay">#464646</color>
+-    <color name="background_status_bar">#242424</color>
+-    <color name="background_bottom_bar">#232323</color>
++    <color name="background_overlay">#26345E</color>
++    <color name="background_status_bar">#0C1330</color>
++    <color name="background_bottom_bar">#E60C1330</color>
+ 
+-    <color name="primary_text">#FFFFFF</color>
+-    <color name="secondary_text">#B2B2B2</color>
++    <color name="primary_text">#EEF3FF</color>
++    <color name="secondary_text">#A9B8DC</color>
++    <color name="primary">#FF9D3C</color>
++    <color name="primary_light">#FFB45A</color>
++    <color name="primary_dark">#E8761C</color>
++    <color name="on_primary">#231204</color>
++    <color name="glass">#B3111A3C</color>
++    <color name="glass_line">#33A9C8FF</color>
+ </resources>
+\ No newline at end of file
+diff --git a/app_pojavlauncher/src/main/res/values/strings.xml b/app_pojavlauncher/src/main/res/values/strings.xml
+index 39b7d4b..e96588c 100644
+--- a/app_pojavlauncher/src/main/res/values/strings.xml
++++ b/app_pojavlauncher/src/main/res/values/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+     <!-- App name part -->
+-    <string name="app_name" translatable="false">Amethyst</string>
++    <string name="app_name" translatable="false">AstroLauncher</string>
+ 
+     <!-- Action bar part -->
+ 
+@@ -21,7 +21,7 @@
+     <string name="alerttitle_installmod">Select a mod installer</string>
+ 
+     <!-- Error messages -->
+-    <string name="error_fatal">Amethyst has unexpectedly crashed</string>
++    <string name="error_fatal">AstroLauncher has unexpectedly crashed</string>
+     <string name="error_no_version">No version!</string>
+     <string name="error_show_more">Show more</string>
+     <string name="error_show_less">Show less</string>
+@@ -245,7 +245,7 @@
+     <string name="color_default_hex" translatable="false">FFFF0000</string>
+     <string name="notif_channel_name">General</string>
+     <string name="notif_channel_id" translatable="false">channel_id</string>
+-    <string name="lazy_service_default_title">Amethyst Foreground Service</string>
++    <string name="lazy_service_default_title">AstroLauncher Foreground Service</string>
+     <string name="mcl_setting_veroption_installed">Installed</string>
+     <string name="use_global_default">(Use global default)</string>
+     <string name="default_control">Default controlmap</string>
+@@ -275,7 +275,7 @@
+     <string name="preference_gyro_sample_rate_title">Gyroscope sampling rate</string>
+     <string name="preference_gyro_sample_rate_description">If you have performance issues with gyroscope controls, increase this.</string>
+     <string name="microsoft_login_retry_later">Too many requests, please try again later.</string>
+-    <string name="storage_required">PojavLauncher requires external storage to be attached. Please reconnect it and restart the app.</string>
++    <string name="storage_required">AstroLauncher requires external storage to be attached. Please reconnect it and restart the app.</string>
+     <string name="mcl_setting_title_buttonallcaps">Only use capital letters in button labels</string>
+     <string name="mcl_setting_subtitle_buttonallcaps">Disable this if you want to use lowercase letters in your controls.</string>
+     <string name="create_profile">Create new profile</string>
+@@ -342,7 +342,7 @@
+     <string name="modpack_download_downloading_mods">Downloading mods (%.2f MB / %.2f MB)</string>
+     <string name="modpack_download_downloading_mods_fc">Downloading mods (File %d out of %d)</string>
+     <string name="modpack_download_applying_overrides">Applying overrides (%d/%d)</string>
+-    <string name="modpack_install_notification_title">Pojav Modpack Installer</string>
++    <string name="modpack_install_notification_title">AstroLauncher Modpack Installer</string>
+     <string name="modpack_install_notification_success">Click here to finish modpack installation</string>
+     <string name="modpack_install_notification_data_not_available">Failed to download mod loader information</string>
+     <string name="modpack_install_modloader_download_failed">Failed to download the mod loader files</string>
+@@ -374,7 +374,7 @@
+     <string name="preference_category_miscellaneous">Miscellaneous settings</string>
+     <string name="preference_category_video">Video settings</string>
+     <string name="notification_permission_dialog_title">Permission request</string>
+-    <string name="notification_permission_dialog_text">PojavLauncher requires a permission to post notifications to prevent game/modpack downloads from stopping when you leave the app. Without this permission, Android may shut down your downloads when you put PojavLauncher in background mode.</string>
++    <string name="notification_permission_dialog_text">AstroLauncher requires a permission to post notifications to prevent game/modpack downloads from stopping when you leave the app. Without this permission, Android may shut down your downloads when you put AstroLauncher in background mode.</string>
+     <string name="notification_permission_toast">You can always change your mind later by going into Settings</string>
+     <string name="preference_ask_for_notification_title">Allow notifications</string>
+     <string name="preference_ask_for_notification_description">Click to re-request the notification permission, required for game/modpack background downloads to work properly.</string>
+@@ -429,7 +429,7 @@
+     <string name="mcl_button_discord">Discord</string>
+     <string name="ltw_render_distance_warning_msg">Your GPU is not capable of rendering above 7 render distance without Sodium or other similar mods. The render distance will be automatically reduced when you click "OK".</string>
+     <string name="mcl_button_open_directory">Open game directory</string>
+-    <string name="discord_invite" translatable="false">https://discord.gg/5ptqkyZxEy</string>
++    <string name="discord_invite" translatable="false">https://discord.gg/wPdVN2rhKy</string>
+     <string name="local_login_bad_username_title">Unsuitable username</string>
+     <string name="local_login_bad_username_text">The username must be between 3–16 characters long, and must only contain latin letters, numbers 0–9 and underscores.</string>
+     <string name="quick_setting_title">Quick settings</string>
+@@ -455,7 +455,7 @@
+     <string name="mg_renderer_summary_gl43exts">May help with mod crashes. Disable if not needed, can cause crashes.</string>
+     <string name="mg_renderer_title_computeShaderext">Advertise Experimental Compute Shader extension</string>
+     <string name="mg_renderer_summary_computeShaderext">May help with shaderpack glitches. Disable if not needed, can cause crashes.</string>
+-    <string name="app_short_name" translatable="false">Amethyst</string>
++    <string name="app_short_name" translatable="false">AstroLauncher</string>
+     <string name="demo_versions_supported">Only Vanilla 1.3.1 and above are supported on demo accounts</string>
+     <string name="demo_unsupported">Demo Profile not supported</string>
+     <string name="change_account">Please change accounts to use this function</string>
+diff --git a/app_pojavlauncher/src/main/res/values/styles.xml b/app_pojavlauncher/src/main/res/values/styles.xml
+index 4da162a..bd2e58d 100644
+--- a/app_pojavlauncher/src/main/res/values/styles.xml
++++ b/app_pojavlauncher/src/main/res/values/styles.xml
+@@ -24,7 +24,10 @@
+     </style>
+ 
+     <style name="LauncherMenuButton.Universal" parent="LauncherMenuButton">
+-        <item name="android:layout_height">@dimen/_66sdp</item>
++        <item name="android:layout_height">@dimen/_48sdp</item>
++        <item name="android:background">@drawable/astro_glass</item>
++        <item name="android:layout_marginHorizontal">@dimen/_8sdp</item>
++        <item name="android:layout_marginTop">@dimen/_8sdp</item>
+     </style>
+ 
+     <style name="ThickDivider">

@@ -37,11 +37,15 @@ async fn install_and_launch() {
     if let Ok(status) = early {
         panic!("[{spec}] el juego se cerró antes de tiempo: {status:?}");
     }
+    let text = std::fs::read_to_string(base.join(format!("{}.log", spec.replace(' ', "-")))).unwrap_or_default();
+    let problems = launch::diagnose(&text);
     println!("[{spec}] sigue abierto tras {secs} s");
     if let Ok(shot) = std::env::var("LIVE_SHOT") {
         let _ = std::process::Command::new("import").args(["-window", "root", &shot]).status();
     }
     child.kill().await.unwrap();
+    // Seguir abierto no basta: el juego puede estar mostrando una ventana de error.
+    assert!(problems.is_empty(), "[{spec}] {problems:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

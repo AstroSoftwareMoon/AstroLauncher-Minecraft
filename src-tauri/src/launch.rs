@@ -357,7 +357,7 @@ pub fn diagnose(text: &str) -> Vec<String> {
          "Hay un mod repetido en la carpeta de mods. Quita una de las copias."),
         (&["MixinApplyError", "Mixin apply failed", "MixinTransformerError"],
          "Dos mods entran en conflicto. Desactiva los últimos que instalaste y prueba de nuevo."),
-        (&["GLFW error", "Pixel format not accelerated", "WGL: The driver does not appear to support OpenGL", "Failed to create window"],
+        (&["GLFW error", "Pixel format not accelerated", "WGL: The driver does not appear to support OpenGL", "Failed to create window", "No supported graphics backend"],
          "Error gráfico: actualiza los controladores de tu tarjeta gráfica."),
         (&["LinuxDisplay.getAvailableDisplayModes"],
          "Las versiones hasta 1.12.2 necesitan «xrandr». Instala el paquete x11-xserver-utils (o xorg-xrandr) y vuelve a abrir el juego."),
