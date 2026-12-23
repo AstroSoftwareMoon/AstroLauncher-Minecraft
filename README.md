@@ -1,83 +1,49 @@
 <div align="center">
 
-<img src="astrolc.png" alt="AstroLauncher Logo" width="140" />
+<img src="public/icon.svg" alt="Logo de AstroLauncher" width="140" />
 
-# ✦ AstroLauncher 4.2.3 · Liquid Glass Edition
+# AstroLauncher
 
-**Launcher de Minecraft multiplataforma (Windows, macOS y Linux) con estética Apple Liquid Glass.**
+**Launcher de Minecraft: Java Edition para Windows, macOS y Linux.**
 
-[![Discord](https://img.shields.io/badge/Discord-Únete%20a%20la%20comunidad-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/wPdVN2rhKy)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-38bdf8?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Plataformas](https://img.shields.io/badge/OS-Windows%20%7C%20macOS%20%7C%20Linux-6366f1?style=for-the-badge)](#instalación-y-ejecución)
+[![Discord](https://img.shields.io/badge/Discord-Únete-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/wPdVN2rhKy)
 
 </div>
 
----
+## Qué hace
 
-## ✨ Características Principales
+- **Juega sin conexión o con cuenta de Microsoft.** Sin conexión basta con elegir un nombre.
+- **Todas las versiones** de Mojang: estables, snapshots y clásicas. El Java que necesita cada una se descarga solo.
+- **Fabric, Quilt, Forge y NeoForge** se instalan desde el launcher. OptiFine se detecta si ya lo has instalado.
+- **Catálogo de Modrinth**: mods, modpacks `.mrpack`, texturas, shaders y data packs, con sus dependencias.
+- **Perfiles separados**, cada uno con su versión, mods, mundos, memoria y argumentos.
+- **Mundos y servidores**: copias de seguridad, ping en directo y entrada directa.
+- **Skins** con visor 3D, visibles dentro del juego también sin conexión.
 
-- **Diseño Apple Liquid Glass**: Interfaz con paneles traslúcidos de cristal esmerilado sobre fondo dinámico (`fondo.jpg`), bordes especulares anti-alias sin artefactos en las esquinas y controles en forma de cápsula.
-- **Selector de Versiones Integrado (Sin Ventanas Emergentes)**:
-  - Catálogo oficial completo de Mojang sincronizado en vivo (**900+ versiones**: **Release**, **Snapshot**, **Beta** y **Alpha**).
-  - Desplegable integrado dentro de la propia ventana principal con búsqueda instantánea, filtros por tipo y scroll rápido infinito.
-- **Skins Visibles Dentro del Juego (Offline y Premium)**:
-  - Inyección automática del pack de skin (`AstroSkinPack`) para que tu skin y modelo de brazos (`Clásico 4px` o `Slim 3px`) se vean dentro de la partida en cualquier versión de Minecraft, incluso en modo **Offline**.
-  - Visor 2D de cuerpo completo y cabeza 2D completa con capa de sombrero en el perfil superior.
-- **Soporte Nativo de Mod Loaders**: **Vanilla**, **Fabric**, **Forge** y **OptiFine**.
-- **Catálogo Integrado de Modrinth**: Instala y actualiza **Mods**, **Shaders**, **Resource Packs**, **Data Packs** e importa modpacks `.mrpack`.
-- **Gestión de Mundos y Servidores**: Copias de seguridad (`.zip`) con restauración en un clic y lista de servidores con ping en tiempo real.
-- **Versiones instaladas**: consulta y elimina las versiones descargadas; el launcher avisa si una versión está asignada a perfiles.
-- **Noticias y actualizaciones**: últimas noticias y versiones disponibles desde GitHub Releases, sin actualizaciones automáticas.
-- **Icono Oficial (`astrolc.png` / `astrolc.ico`)**: Aplicado automáticamente en la ventana, barra de tareas y acceso directo del Escritorio en Windows, macOS y Linux.
+## Descargar
 
----
+En [Releases](../../releases): instalador `.exe` para Windows, `.dmg` para macOS, y `.deb` o `.AppImage` para Linux.
 
-## 💬 Comunidad Oficial en Discord
+## Desarrollo
 
-Únete a nuestro servidor de Discord para soporte, actualizaciones y jugar con la comunidad:
-
-👉 **[https://discord.gg/wPdVN2rhKy](https://discord.gg/wPdVN2rhKy)**
-
----
-
-## 📥 Descarga Directa (Releases)
-
-Puedes descargar el ejecutable ya compilado para tu sistema operativo desde la sección **[Releases](../../releases)**:
-
-- 🪟 **Windows**: `AstroLauncher-Windows.exe`
-- 🍎 **macOS**: `AstroLauncher-macOS`
-- 🐧 **Linux**: paquete `.deb` para Debian/Ubuntu, `.AppImage` portable y `.tar.gz`.
-
-> **Requisito para jugar a Minecraft**: Tener instalado **Java 17** o **Java 21** (por ejemplo, [Adoptium Temurin](https://adoptium.net/)).
-
----
-
-## 🛠️ Ejecutar desde el Código Fuente
+Necesitas Node 22, Rust estable y las [dependencias de Tauri 2](https://v2.tauri.app/start/prerequisites/) de tu sistema.
 
 ```bash
-pip install -r requirements.txt
-python AstroLauncher.py
+npm install
+npm run tauri dev     # abre la app con recarga en caliente
+npm run dev           # solo la interfaz, en el navegador y con datos de ejemplo
+npm run tauri build   # genera los instaladores
+cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Para crear el acceso directo en el Escritorio con el icono oficial `astrolc.png`:
+| Carpeta | Contenido |
+| --- | --- |
+| `src/` | Interfaz en React y TypeScript |
+| `src-tauri/src/` | Núcleo en Rust: descargas, loaders, lanzamiento, cuentas, skins |
+| `legacy/` | La versión 4.2.3 en Python, como referencia |
 
-```bash
-python AstroLauncher.py --install
-```
+GitHub Actions compila los tres sistemas en cada push a `main` y publica una release al crear un tag `v*`.
 
----
+## Comunidad
 
-## ⚙️ Compilación Automática en GitHub Actions
-
-Este repositorio incluye el flujo [`.github/workflows/build.yml`](.github/workflows/build.yml), que compila automáticamente los ejecutables independientes de **Windows**, **macOS** y **Linux** (empaquetando `astrolc.png`, `astrolc.ico` y `fondo.jpg`) en cada *push* y los publica directamente en **GitHub Releases** al crear un tag `v*`.
-
-### Compilación local para Linux
-
-En Debian/Ubuntu instala `python3`, `python3-tk`, `python3-venv`, `dpkg-dev`, `patchelf`, `linuxdeploy`, `appimagetool` y Java 17 o 21. Después ejecuta:
-
-```bash
-chmod +x build.sh package_linux.sh
-./build.sh
-```
-
-Se crearán `.deb`, `.AppImage` y `.tar.gz` dentro de `dist/`. Las noticias y el comprobador de actualizaciones consultan la API de GitHub Releases; el repositorio debe ser público para que los clientes puedan acceder sin credenciales.
+[Discord](https://discord.gg/wPdVN2rhKy)

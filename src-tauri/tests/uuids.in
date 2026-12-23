@@ -1,0 +1,10 @@
+[
+    ("Steve", false, "db99c309-f97e-37d7-8b58-fd36cee9c768"),
+    ("Steve", true, "ddd2a7b0-b3d6-3c64-8d77-8e2a545758bd"),
+    ("Alex", false, "86c920d1-9484-3bf7-a853-e7623858c314"),
+    ("Alex", true, "f6b24149-cb08-3f15-8e85-53488c594831"),
+    ("Notch", false, "df1eef0d-1c0b-3bac-ac21-558e5a36e1ab"),
+    ("Notch", true, "20f56781-5c56-3ca3-a781-36f81f671c35"),
+    ("Astro_99", false, "cb401ea1-9fe6-3ba9-a532-6b9f57a2c1b7"),
+    ("Astro_99", true, "470ebf28-7165-35a0-ba2b-82ff8e648fb0"),
+]

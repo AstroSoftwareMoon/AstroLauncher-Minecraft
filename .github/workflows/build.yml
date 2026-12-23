@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -18,76 +18,78 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            platform_name: Windows
-            sep: ";"
-            bin_name: AstroLauncher-Windows
-            artifact_name: AstroLauncher-Windows
+            name: AstroLauncher-Windows
           - os: macos-latest
-            platform_name: macOS
-            sep: ":"
-            bin_name: AstroLauncher-macOS
-            artifact_name: AstroLauncher-macOS
+            name: AstroLauncher-macOS
+            args: --target universal-apple-darwin
           - os: ubuntu-22.04
-            platform_name: Linux
-            sep: ":"
-            bin_name: AstroLauncher-Linux
-            artifact_name: AstroLauncher-Linux
+            name: AstroLauncher-Linux
 
     runs-on: ${{ matrix.os }}
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install Linux Tkinter dependencies
+      - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-tk python3-dev dpkg-dev patchelf libfuse2
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libssl-dev patchelf
 
-      - name: Install Python dependencies
-        run: |
-          python -m pip install --upgrade pip pyinstaller
-          python -m pip install -r requirements.txt
-
-      - name: Build AstroLauncher executable
-        run: |
-          python -m PyInstaller --noconfirm --onefile --windowed --name "${{ matrix.bin_name }}" --icon "astrolc.ico" --add-data "astrolc.png${{ matrix.sep }}." --add-data "astrolc.ico${{ matrix.sep }}." --add-data "fondo.jpg${{ matrix.sep }}." --collect-all customtkinter AstroLauncher.py
-
-      - name: Install AppImage packaging tools
-        if: runner.os == 'Linux'
-        run: |
-          mkdir -p "$RUNNER_TEMP/appimage-tools"
-          curl -L --fail --retry 3 \
-            -o "$RUNNER_TEMP/appimage-tools/linuxdeploy" \
-            https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
-          curl -L --fail --retry 3 \
-            -o "$RUNNER_TEMP/appimage-tools/appimagetool" \
-            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
-          chmod +x "$RUNNER_TEMP/appimage-tools/"*
-          echo "$RUNNER_TEMP/appimage-tools" >> "$GITHUB_PATH"
-
-      - name: Package Linux installers
-        if: runner.os == 'Linux'
-        run: bash package_linux.sh
-
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/setup-node@v4
         with:
-          name: ${{ matrix.artifact_name }}
-          path: dist/*
+          node-version: 22
+          cache: npm
 
-      - name: Publish to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          files: dist/*
-          body_path: ${{ github.ref == 'refs/tags/v4.2.3' && '.github/release-notes/v4.2.3.md' || '' }}
-          generate_release_notes: ${{ github.ref != 'refs/tags/v4.2.3' }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+      - run: npm run build
+      - name: Test
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Bundle
+        run: npm run tauri build -- ${{ matrix.args }}
+
+      - name: Collect packages
+        shell: bash
+        run: |
+          mkdir -p out
+          find src-tauri/target -path '*/release/bundle/*' -type f \
+            \( -name '*-setup.exe' -o -name '*.dmg' -o -name '*.deb' -o -name '*.AppImage' \) \
+            -exec cp {} out/ \;
+          ls -l out
+          test -n "$(ls out)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: out/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Find release notes
+        id: notes
+        run: |
+          file=".github/release-notes/${GITHUB_REF_NAME}.md"
+          if [ -f "$file" ]; then echo "file=$file" >> "$GITHUB_OUTPUT"; fi
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          body_path: ${{ steps.notes.outputs.file }}
+          generate_release_notes: ${{ steps.notes.outputs.file == '' }}
